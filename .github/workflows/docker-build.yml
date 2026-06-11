@@ -1,4 +1,4 @@
-name: Build and Push Docker Image
+name: Build and Deploy Docker Image
 
 on:
   push:
@@ -29,3 +29,31 @@ jobs:
         run: |
           docker push \
             ${{ secrets.ACR_LOGIN_SERVER }}/azure-webapp:${{ github.sha }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to VM
+        uses: appleboy/ssh-action@v1.0.3
+
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          key: ${{ secrets.VM_SSH_KEY }}
+
+          script: |
+            docker login acrlearnazureai.azurecr.io \
+              -u ${{ secrets.ACR_USERNAME }} \
+              -p ${{ secrets.ACR_PASSWORD }}
+
+            docker pull acrlearnazureai.azurecr.io/azure-webapp:${{ github.sha }}
+
+            docker stop azure-webapp || true
+            docker rm azure-webapp || true
+
+            docker run -d \
+              --name azure-webapp \
+              -p 80:80 \
+              acrlearnazureai.azurecr.io/azure-webapp:${{ github.sha }}
