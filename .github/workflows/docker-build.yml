@@ -55,5 +55,6 @@ jobs:
 
             docker run -d \
               --name azure-webapp \
+              --restart unless-stopped \
               -p 80:80 \
               acrlearnazureai.azurecr.io/azure-webapp:${{ github.sha }}
